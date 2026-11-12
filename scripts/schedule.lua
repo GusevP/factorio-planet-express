@@ -543,6 +543,9 @@ function schedule.apply_hub_request(platform, manifest, import_from)
     filters[#filters + 1] = filter
   end
   section.filters = filters
+  if want then
+    section.active = true
+  end
   return true
 end
 
