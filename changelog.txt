@@ -1,3 +1,8 @@
+Version: 2.1.12
+Date: 2026-11-12
+  Bugfixes:
+    - Ships now load at the planet they are sent to. The fleet wrote the cargo request into a section on the ship's hub but left that section switched off, so no rockets launched and the ship waited out its timeout and left empty. The fleet now switches the section on whenever it writes a request.
+---------------------------------------------------------------------------------------------------
 Version: 2.1.11
 Date: 2026-11-01
   Bugfixes:
