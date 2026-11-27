@@ -27,6 +27,7 @@
 local fleet = require("scripts.fleet")
 local registry = require("scripts.registry")
 local common = require("scripts.gui.common")
+local dispatcher = require("scripts.dispatcher")
 
 local fleet_tab = {}
 
@@ -47,6 +48,8 @@ local REQUIRE_READY = "planet-express-fleet-require-ready"
 local PLANETS = "planet-express-fleet-planets"
 local PLANETS_SCROLL = "planet-express-fleet-planets-scroll"
 local PLANET_PREFIX = "planet-express-fleet-planet/"
+local PLANETS_ALL = "planet-express-fleet-planets-all"
+local PLANETS_NONE = "planet-express-fleet-planets-none"
 
 -- [confirmed] The universe of planets the per-ship allow-list can restrict.
 -- `game.planets` is a LuaCustomTable[name -> LuaPlanet]; `planet.name` matches the
@@ -55,11 +58,15 @@ local PLANET_PREFIX = "planet-express-fleet-planet/"
 -- checkbox order (and the universe the toggle handler rebuilds) is deterministic.
 local function known_planets()
   local out = {}
+  local reachable = dispatcher.distances()
   for name, planet in pairs(game.planets or {}) do
-    out[#out + 1] = {
-      name = name,
-      caption = (planet.prototype and planet.prototype.localised_name) or name,
-    }
+    -- Planets with no space connection (e.g. Factorissimo's "<planet>-factory-floor") can't be flown to.
+    if reachable[name] then
+      out[#out + 1] = {
+        name = name,
+        caption = (planet.prototype and planet.prototype.localised_name) or name,
+      }
+    end
   end
   table.sort(out, function(a, b) return a.name < b.name end)
   return out
@@ -162,6 +169,9 @@ local function render_body(body, entry)
     caption = { "planet-express.fleet-allowed-planets" },
     tooltip = { "planet-express.fleet-allowed-planets-tip" },
   })
+  local bulk = body.add({ type = "flow", direction = "horizontal" })
+  bulk.add({ type = "button", name = PLANETS_ALL, caption = { "planet-express.fleet-select-all" } })
+  bulk.add({ type = "button", name = PLANETS_NONE, caption = { "planet-express.fleet-select-none" } })
   -- Bound the per-planet list in a scroll-pane: with many mod planets the flat flow
   -- grew taller than the hub window and pushed the whole panel off-screen (the
   -- checkboxes stayed clickable but invisible). A fixed-height scroll keeps it on screen.
@@ -345,7 +355,18 @@ end
 function fleet_tab.on_gui_click(event)
   local el = event.element
   local frame = frame_of(el)
-  if not (frame and el.name == TOGGLE) then
+  if not frame then
+    return
+  end
+  if el.name == PLANETS_ALL or el.name == PLANETS_NONE then
+    local id = id_of_frame(frame)
+    if id then
+      fleet.set_allowed_planets(id, el.name == PLANETS_NONE and {} or nil)
+      refresh_frame(frame)
+    end
+    return
+  end
+  if el.name ~= TOGGLE then
     return
   end
   local body = frame[BODY]
