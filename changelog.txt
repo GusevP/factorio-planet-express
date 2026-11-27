@@ -4,6 +4,7 @@ Date: 2026-11-27
     - The Fleet tab's "Allowed destinations" list now has "Select all" and "Deselect all" buttons, so you no longer have to tick or untick every planet by hand when you have many installed.
   Bugfixes:
     - The "Allowed destinations" list no longer shows planets no ship can fly to, such as the "factory floor" planets added by Factorissimo. Only planets with a space route are listed, so the list is no longer doubled.
+    - The fleet now uses the real distances between planets when choosing a source and a ship and when estimating arrival times. It had been reading every route between two different planets as the same length.
 ---------------------------------------------------------------------------------------------------
 Version: 2.1.12
 Date: 2026-11-12
