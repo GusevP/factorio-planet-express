@@ -786,8 +786,9 @@ end
   confirm the exact runtime accessor name and that it iterates with `pairs` in a
   running game; `prototypes` IS readable in `on_load`, which is why the cache can
   rebuild there.]**
-- `SpaceConnectionPrototype.from` / `.to` — the two endpoints as `SpaceLocationID`
-  (name strings); `.length` — uint32 distance in km (default `600`). **[provisional
+- `LuaSpaceConnectionPrototype.from` / `.to` — the two endpoints as
+  `LuaSpaceLocationPrototype` objects (userdata, NOT name strings — read `.name`;
+  per the 2.x runtime docs); `.length` — uint32 distance in km (default `600`). **[provisional
   — confirm `.from`/`.to`/`.length` field names + that `.length` is km.]**
 
 **Travel progress — `LuaSpacePlatform` (Tasks 7 / 8).** For a travelling platform

@@ -212,14 +212,13 @@ dispatcher.DISTANCE_FALLBACK = 1e9
 -- serialized into the save). nil until the first build.
 local distance_map = nil
 
--- A SpaceLocationID is recorded as a name string, but stay robust if the runtime
--- hands back the prototype object instead (provisional seam) -- pull `.name` off a
--- table, pass a string through.
+-- Connection endpoints are LuaSpaceLocationPrototype objects (userdata in 2.x), not
+-- names; keying the map by the object made every name lookup miss.
 local function loc_name(x)
-  if type(x) == "table" then
-    return x.name
+  if type(x) == "string" then
+    return x
   end
-  return x
+  return x and x.name
 end
 
 -- IO (thin, engine-touching): iterate the connection prototype universe into a
