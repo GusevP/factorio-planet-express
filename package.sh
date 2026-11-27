@@ -39,6 +39,12 @@ ENTRIES=(
 folder="${MOD_NAME}_${VERSION}"
 zipfile="${folder}.zip"
 
+# The in-game mod manager silently drops a changelog whose first line isn't the 99-dash separator.
+if [[ "$(head -1 changelog.txt)" != "$(printf -- '-%.0s' {1..99})" ]]; then
+  echo "Error: changelog.txt must start with a line of 99 dashes" >&2
+  exit 1
+fi
+
 echo "Packaging ${folder}..."
 rm -rf "$folder" "$zipfile"
 mkdir -p "$folder"

@@ -175,7 +175,8 @@ Run `./package.sh` from the mod root. It derives the name and version from
 and produces `planet-express_<version>.zip` ready for the mod portal.
 
 `changelog.txt` (Factorio portal format) tracks each release; add a new
-top-most entry whenever you bump the version in `info.json`.
+top-most entry whenever you bump the version in `info.json`. Every entry, the first
+included, starts with a line of 99 dashes, or the in-game mod manager won't show the file.
 
 ## Development
 
