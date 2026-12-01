@@ -22,8 +22,8 @@ You build the ships and rockets; the mod just does the planning.
 - **Smart dispatch** — sends the ship that'll arrive soonest, and learns each ship's real speed over a trip or two instead of guessing
 - **You set the rules** — keep a reserve before a planet exports, bump an item's priority, or pin a favourite ship to a route
 - **Round trips** — ships bring cargo back instead of flying home empty
-- **Your fleet at a glance** — a little panel in the top-left shows how many ships are working, idle, or stuck, with a live ETA on whatever's in flight
-- **Never wonder why** — the Monitor lists every ship and shows exactly what each planet is waiting on, and why
+- **Your fleet at a glance** — a little panel in the top-left shows how many ships are working, idle, or stuck
+- **Never wonder why** — the Monitor lists every ship with a live ETA on whatever's in flight, and shows exactly what each planet is waiting on, and why
 - **Hold for your own signal** — wire up a circuit and a ship waits at its hub until your "ready" signal says go, handy for topping off fuel or ammo first
 - **Keep ships for yourself** — reserve any platform for manual use, or limit which planets it visits
 - **Hands off when you want** — edit a ship's schedule yourself and the mod leaves it alone
@@ -45,7 +45,7 @@ You build the ships and rockets; the mod just does the planning.
 
 ## Requires
 
-Factorio 2.0 + **Space Age**
+Factorio 2.1 + **Space Age**
 
 ---
 

@@ -1,74 +1,64 @@
 # Planet Express — roadmap
 
-Candidate work after the 1.3.0 ETA-aware dispatcher, in priority order.
-Written 2026-06-12. Each item keeps the project invariants: pure decision math
-behind thin IO wrappers, multiplayer determinism, schedule-only platform
+Rewritten 2026-12-01 from the ideas report of that day (own portal threads, GitHub
+issue #1, neighbouring mods). Each item keeps the project invariants: pure decision
+math behind thin IO wrappers, multiplayer determinism, schedule-only platform
 mutation, and the `docs/api-notes.md` seam gate.
 
-## 0. Ship 1.3.0 (close-out, not a feature)
+Thread ids are relative to `https://mods.factorio.com/mod/planet-express/discussion/`.
 
-The `eta-dispatcher` branch is unmerged to `main` and no
-`planet-express_1.3.0.zip` exists. The ETA work added `[provisional]` seams in
-`docs/api-notes.md` that must be confirmed in-engine before release — notably
-the platform `speed` read, the per-`current` schedule reads, and
-`space_location` / `space_connection` distances.
+## Shipped from this list
 
-- Playtest with the debug decision-log on: watch one eta_factor calibration
-  converge, one ETA-gated route flip, one Monitor ETA count down.
-- Flip the confirmed seams to `[confirmed]`.
-- Merge to `main`, package (`package.sh`), publish to the mod portal.
+- **Multi-hop planet distances** (2.1.15) — all-pairs shortest path, so a pair with no
+  direct connection has a real distance. Closes GitHub issue #1 together with the
+  2.1.14 keying fix. This was Task 1 of `docs/plans/20260613-multi-stop-routes.md`.
+- **Portal description corrections** (`docs/mod-portal-description.md`) — requires
+  Factorio 2.1; the live ETA is in the Monitor, not the top-left panel.
 
-## 1. Multi-stop routes — the milk run (v1.4 headline)
+## Next, in order
 
-Cash in the one deliberate architectural seam: routes are already an ordered
-stop list even though the emitter writes two stops, and the ETA work supplies
-the missing prerequisite (a real distance map + per-ship speed factors), so
-candidate stop orders can be *scored* instead of guessed.
+1. **Enroll checkbox in the Monitor** — plan `docs/plans/20260622-monitor-enroll-checkbox.md`
+   (not started). Asked in `6a32e38d5998009c24dcfc5a`, unanswered for five months.
+2. **Explain the controls people keep asking about** (docs + tips, no code): per-item
+   "Min req" threshold for full-rocket loads, reserve `-1` as export-off, the Fastest /
+   Most surplus toggle, the per-pad master switch. Three users asked for things that
+   exist: `6ac15eb9c1ea3cdd42488890`, `6a3862b69d6c48c2081c753a`, `6a32e38d5998009c24dcfc5a`.
+   Bring README "Known limits" (stops at v1.8) up to date in the same pass.
+3. **"Unrequested cargo aboard: X" on a ship's Monitor row** — `6a507dd0471976b35c36ecaf`
+   (100,000 concrete stuck aboard), `6a729e536540ec000185d8be`. Read-only; the safe
+   half of the stuck-cargo complaints.
+4. **Player-set wait time at a stop** — one request, `6b088d5c090bdbff8d9f363c`. Today
+   hardcoded at 18000 ticks in `scripts/dispatcher.lua`; the watchdog window is derived
+   from it and must move with it.
 
-Scope — **milk run only**: when one source's surplus covers small demands on
-two or three planets and no single demand fills the hold, emit
-`source → dest1 → dest2 → home` instead of three separate trips.
+## Larger features (no outside demand found yet)
 
-- Coverage stays primary: pick the stop set covering the most demand; ETA
-  breaks ties (same principle as 1.3.0).
-- `exportable` guards every leg; `build_records` already takes an ordered list.
-- Per-stop manifests + per-stop wait conditions extend the existing
-  `(item, quality)` bookkeeping; two-sided commits gain a per-stop dimension.
-- **Out of scope:** the top-up variant (two sources → one destination). It
-  doubles the planning search space for a rarer payoff. Revisit only if milk
-  runs prove out.
+- **Multi-stop milk run** — plan `docs/plans/20260613-multi-stop-routes.md`, Tasks 2+.
+  `source → dest1 → dest2 → home` when one source covers small demands on two or three
+  planets. The top-up variant (two sources → one destination) stays out of scope.
+- **Trade ledger / statistics tab** — bounded ring buffer of completed deliveries plus
+  pure aggregation: per-planet imports/exports, per-ship trips, fleet utilization.
+- **Starvation forecast in the Demand view** — EMA of each planet's consumption per
+  `(item, quality)`; show "stockout in m:ss" beside the inbound ETA. Display-only first.
+- **ETA on the top-left panel rows.**
 
-## 2. Trade ledger / statistics tab in the Monitor
+## Worth exploring (design decision before any code)
 
-Nothing survives a completed delivery today — the assignment is freed and the
-history is gone. Add a bounded ring buffer in `storage` (item, qty, from→to,
-tick, ship) written at the watchdog `completed` transition, plus a pure
-view-model aggregation layer:
+- **A platform in orbit as a trade node (space hub)** — `6a483eac4e797ad39b13be4c`, answered
+  "planned for v2.1". Unknown: whether a hub request can name platforms as a source
+  through the runtime API; confirm that seam in-engine first.
+- **Pin a source planet per item** — `6a460901ad332877d0085de4`. Reserve `-1` excludes a
+  planet today; nothing selects one.
+- **One-off "rush this order"** — `6a729e536540ec000185d8be`. Unknown: temporary priority
+  bump vs a real one-shot order type.
+- **Construction ghosts as demand** — headline of the competitor Interplanetary
+  Logistics. A second demand source, so it changes "landing-pad requests are the demand".
 
-- Per-planet imports/exports over the last N minutes.
-- Per-ship trip counts / cargo moved; busiest routes.
-- Fleet utilization % — answers "is my fleet keeping up, do I need another
-  ship?", which the Monitor cannot answer today.
+## Declined
 
-Almost entirely pure, testable math; the only IO is the ring-buffer write and
-a new Monitor tab (dumb view).
-
-## 3. Starvation forecast in the Demand view
-
-Reuse the EMA trick from per-ship speed calibration on each planet's
-consumption rate per `(item, quality)`: display "stockout in m:ss" next to the
-inbound "ETA m:ss", and flag the row when stockout < ETA — the player learns a
-delivery will arrive too late *before* the assembler stalls.
-
-- Read-only, no dispatch behavior change; pure math over numbers the stock
-  cache already reads.
-- Later increment (separate decision): feed the forecast into dispatch
-  ordering — serve the soonest-starving demand first. Display-only ships
-  first.
-
-## 4. Small QoL sweep
-
-- ETA on the top-left fleet panel rows (the Monitor roster has it; the
-  always-visible panel does not).
-- Translatable-strings pass: `locale/` is en-only; tidy keys and invite
-  community locales if the portal release gets traction.
+- **Circuit-declared or rocket-prefilled exports** (`6a8e528621b7d8041c79349f`) — a wrong
+  signal sends a ship that can never fill. Workaround: one roboport plus a provider chest.
+- **Auto-dumping leftover cargo** — breaks "never insert or remove", and would dump fuel
+  and ammo.
+- **Platform folders in the Monitor** — Space Platform Organizer - Enhanced already does
+  folders, search and favourites; point users to it.
