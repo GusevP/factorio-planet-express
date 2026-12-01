@@ -672,24 +672,13 @@ function watchdog.note_progress(a, platform, tick)
   return true
 end
 
--- A SpaceLocationID is recorded as a name string, but stay robust if the runtime
--- hands back the prototype object instead (provisional seam) -- pull `.name` off a
--- table, pass a string through. Mirrors dispatcher.loc_name (kept local to each
--- module rather than exported, to avoid widening the seam).
-local function loc_name(x)
-  if type(x) == "table" then
-    return x.name
-  end
-  return x
-end
-
 -- IO (thin, engine-touching; v1.1 continuous flight sampler): fold ONE flight
 -- observation into the ship's learned `eta_factor`, calibrating it against reality
 -- every watchdog tick the ship is travelling. Reads the ship's `space_connection`
 -- (nil = parked / not on a connection), its 0..1 `distance`, and the current
 -- `tick` into a `{ connection = NAME, distance, tick, rate }` cursor; differences it
 -- against the stored `eta_sample` via the PURE `flight_sample` helper (using the
--- connection's km `length` looked up in the distance map, so the unit math stays
+-- connection's own km `length`, so the unit math stays
 -- on the pure side); EMA-updates `eta_factor` when a trustworthy ratio comes back;
 -- then stores the new cursor -- which also carries the measured Δdistance/Δtick
 -- progress-rate the Monitor ETA reads (so the display reads a STORED rate instead
@@ -726,11 +715,10 @@ function watchdog.sample_flight(a, platform, tick)
     if dt > 0 then
       cur.rate = (cur.distance - (prev.distance or 0)) / dt
     end
-    local d = disp()
-    local length = d.distance(d.distances(), loc_name(conn.from), loc_name(conn.to))
-    -- Only calibrate off a REAL mapped length; a fallback (missing pair) would
-    -- make `actual_speed` absurd and the ratio clamp would silently pin the factor.
-    if length < d.DISTANCE_FALLBACK then
+    -- The connection's OWN length, not the distance map: the map holds shortest
+    -- paths, which can be shorter than the connection the ship is actually on.
+    local length = conn.length
+    if length then
       local ratio = watchdog.flight_sample(prev, cur, length)
       if ratio then
         fleet.set_eta_factor(a.ship, watchdog.ema_factor(entry.eta_factor, ratio))

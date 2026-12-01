@@ -1110,6 +1110,22 @@ describe("dispatcher.best_source -- most coverage, nearest tie-break, id tie-bre
   assert_eq(dispatcher.best_source(none, none.nodes[1]), nil, "no surplus anywhere -> no source")
 end)
 
+describe("dispatcher.all_pairs_shortest -- multi-hop distances", function()
+  local edges = {
+    a = { b = 10 }, b = { a = 10, c = 10, d = 5 }, c = { b = 10, d = 100 }, d = { b = 5, c = 100 },
+    x = { y = 7 }, y = { x = 7 },
+  }
+  local map = dispatcher.all_pairs_shortest(edges)
+  assert_eq(dispatcher.distance(map, "a", "c"), 20, "two hops, not the fallback")
+  assert_eq(dispatcher.distance(map, "c", "a"), 20, "symmetric")
+  assert_eq(dispatcher.distance(map, "a", "d"), 15, "two hops via b")
+  assert_eq(dispatcher.distance(map, "c", "d"), 15, "a shorter detour beats the direct edge")
+  assert_eq(dispatcher.distance(map, "a", "b"), 10, "direct edge kept")
+  assert_eq(dispatcher.distance(map, "a", "x"), dispatcher.DISTANCE_FALLBACK, "disconnected -> fallback")
+  assert_eq(edges.c.d, 100, "input edge map not mutated")
+  assert_eq(next(dispatcher.all_pairs_shortest({})), nil, "empty in -> empty out")
+end)
+
 describe("dispatcher.distance -- pure nil-guarded map lookup (v1.1)", function()
   -- symmetric map built the way dispatcher.build_distances writes it
   local map = {

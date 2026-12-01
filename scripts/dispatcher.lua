@@ -221,8 +221,36 @@ local function loc_name(x)
   return x and x.name
 end
 
+-- PURE: all-pairs shortest distances over a symmetric direct-edge map
+-- (`edges[a][b] = length`). A platform flies multi-hop routes, so a pair with no
+-- direct connection still has a real distance; only a disconnected pair stays absent.
+function dispatcher.all_pairs_shortest(edges)
+  local keys = state.sorted_keys(edges or {})
+  local dist = {}
+  for _, a in ipairs(keys) do
+    dist[a] = {}
+    for b, len in pairs(edges[a]) do
+      dist[a][b] = len
+    end
+  end
+  for _, k in ipairs(keys) do
+    for _, i in ipairs(keys) do
+      local ik = i ~= k and dist[i][k]
+      if ik then
+        for _, j in ipairs(keys) do
+          local kj = j ~= i and j ~= k and dist[k][j]
+          if kj and (dist[i][j] == nil or ik + kj < dist[i][j]) then
+            dist[i][j] = ik + kj
+          end
+        end
+      end
+    end
+  end
+  return dist
+end
+
 -- IO (thin, engine-touching): iterate the connection prototype universe into a
--- symmetric `dist[a][b] = dist[b][a] = length` map and cache it at module scope.
+-- symmetric `dist[a][b] = dist[b][a] = shortest km` map and cache it at module scope.
 -- Rebuilt on `on_init` / `on_configuration_changed` / `on_load` from control.lua
 -- (`prototypes` is readable in `on_load`). Degrades to an empty map when
 -- `prototypes` is absent (the pure-Lua test runner). Returns the map.
@@ -236,13 +264,14 @@ function dispatcher.build_distances()
       if a and b and length then
         map[a] = map[a] or {}
         map[b] = map[b] or {}
-        map[a][b] = length
-        map[b][a] = length
+        local shortest = math.min(length, map[a][b] or length)
+        map[a][b] = shortest
+        map[b][a] = shortest
       end
     end
   end
-  distance_map = map
-  return map
+  distance_map = dispatcher.all_pairs_shortest(map)
+  return distance_map
 end
 
 -- Accessor for the cached distance map (lazily builds it on first read so a stray

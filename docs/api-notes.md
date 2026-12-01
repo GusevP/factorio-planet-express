@@ -791,6 +791,11 @@ end
   per the 2.x runtime docs); `.length` — uint32 distance in km (default `600`). **[provisional
   — confirm `.from`/`.to`/`.length` field names + that `.length` is km.]**
 
+The cached map holds **all-pairs shortest paths** (`dispatcher.all_pairs_shortest`,
+pure) over those direct edges, because a platform flies multi-hop routes; parallel
+connections between one pair keep the shorter. Anything that needs the length of ONE
+connection (the watchdog flight sampler) reads `conn.length`, never the map.
+
 **Travel progress — `LuaSpacePlatform` (Tasks 7 / 8).** For a travelling platform
 the sampler/display read the connection it is on and its fractional progress:
 
