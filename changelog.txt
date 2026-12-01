@@ -3,7 +3,7 @@ Version: 2.1.15
 Date: 2026-12-01
   Bugfixes:
     - Planets with no direct space route between them now get a real distance. The fleet measured only directly connected planets, so every other pair, such as Nauvis and Aquilo, counted as impossibly far: a source or a ship more than one hop away lost to any direct neighbour, however distant. Distances now follow the shortest route across several hops, which matters most in games with many modded planets.
-    - A ship's learned speed is now measured against the length of the route it is actually flying.
+    - Ships now really learn their speed. The fleet was meant to time each ship in flight and prefer the faster one, but the measurement never ran, so every ship counted as equally fast. It now runs, so after a trip or two faster ships are preferred for a delivery.
 ---------------------------------------------------------------------------------------------------
 Version: 2.1.14
 Date: 2026-11-28

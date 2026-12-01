@@ -1094,6 +1094,14 @@ describe("dispatcher.best_source -- most coverage, nearest tie-break, id tie-bre
   }
   assert_eq(dispatcher.best_source(tie_eq, tie_eq.nodes[1]).id, 2, "equal coverage+distance -> lowest id")
 
+  local hops = {
+    distances = dispatcher.all_pairs_shortest({
+      near = { mid = 1 }, mid = { near = 1, dest = 1 }, dest = { mid = 1, far = 9 }, far = { dest = 9 },
+    }),
+    nodes = tie.nodes,
+  }
+  assert_eq(dispatcher.best_source(hops, hops.nodes[1]).id, 3, "two short hops beat one long direct edge")
+
   -- no distances map at all: every lookup falls to the large fallback (all equal)
   -- so the tie-break degrades cleanly to lowest id -- never a nil-index crash.
   local no_dist = { nodes = tie.nodes }
