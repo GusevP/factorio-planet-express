@@ -15,19 +15,21 @@ Thread ids are relative to `https://mods.factorio.com/mod/planet-express/discuss
 - **Portal description corrections** (`docs/mod-portal-description.md`) — requires
   Factorio 2.1; the live ETA is in the Monitor, not the top-left panel.
 
+- **Enroll checkbox in the Monitor** (2.1.16) — the roster lists every platform with
+  a box that enrolls it. Asked in `6a32e38d5998009c24dcfc5a`. Deferred follow-up if
+  clutter is reported: a "hide un-enrolled" filter.
+
 ## Next, in order
 
-1. **Enroll checkbox in the Monitor** — plan `docs/plans/20260622-monitor-enroll-checkbox.md`
-   (not started). Asked in `6a32e38d5998009c24dcfc5a`, unanswered for five months.
-2. **Explain the controls people keep asking about** (docs + tips, no code): per-item
+1. **Explain the controls people keep asking about** (docs + tips, no code): per-item
    "Min req" threshold for full-rocket loads, reserve `-1` as export-off, the Fastest /
    Most surplus toggle, the per-pad master switch. Three users asked for things that
    exist: `6ac15eb9c1ea3cdd42488890`, `6a3862b69d6c48c2081c753a`, `6a32e38d5998009c24dcfc5a`.
    Bring README "Known limits" (stops at v1.8) up to date in the same pass.
-3. **"Unrequested cargo aboard: X" on a ship's Monitor row** — `6a507dd0471976b35c36ecaf`
+2. **"Unrequested cargo aboard: X" on a ship's Monitor row** — `6a507dd0471976b35c36ecaf`
    (100,000 concrete stuck aboard), `6a729e536540ec000185d8be`. Read-only; the safe
    half of the stuck-cargo complaints.
-4. **Player-set wait time at a stop** — one request, `6b088d5c090bdbff8d9f363c`. Today
+3. **Player-set wait time at a stop** — one request, `6b088d5c090bdbff8d9f363c`. Today
    hardcoded at 18000 ticks in `scripts/dispatcher.lua`; the watchdog window is derived
    from it and must move with it.
 

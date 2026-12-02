@@ -1,4 +1,9 @@
 ---------------------------------------------------------------------------------------------------
+Version: 2.1.16
+Date: 2026-12-02
+  Features:
+    - The Fleet Monitor's roster now lists every platform you own, not only the enrolled ones, each with a checkbox. Tick it to enroll the platform in the fleet or untick it to take it out, without opening each platform's hub. The top-left counts still cover enrolled ships only.
+---------------------------------------------------------------------------------------------------
 Version: 2.1.15
 Date: 2026-12-01
   Bugfixes:
