@@ -784,13 +784,12 @@ function monitor.on_gui_checked_state_changed(event)
   local player = game.get_player(event.player_index)
   local id = el.tags and el.tags.pe_ship_key
   local entry = id ~= nil and fleet.get(id) or nil
-  if not (frame and player and entry) then
+  if not (frame and player) then
     return
   end
-  if common.force_key(player.force) ~= entry.force then
-    return
+  if entry and common.force_key(player.force) == entry.force then
+    fleet.set_enrolled(id, el.state)
   end
-  fleet.set_enrolled(id, el.state)
   refresh_frame(frame)
 end
 
