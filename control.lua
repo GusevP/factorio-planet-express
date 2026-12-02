@@ -259,6 +259,7 @@ end)
 script.on_event(defines.events.on_gui_checked_state_changed, function(event)
   trade_tab.on_gui_checked_state_changed(event)
   fleet_tab.on_gui_checked_state_changed(event)
+  monitor.on_gui_checked_state_changed(event)
 end)
 
 script.on_event(defines.events.on_gui_click, function(event)

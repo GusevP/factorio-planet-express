@@ -3320,16 +3320,16 @@ describe("build: roster 'held' flag (ready-signal gate)", function()
   assert_eq(view.summary.ships_stuck, 0, "held is disjoint from stuck")
 end)
 
-describe("build: roster excludes un-enrolled platforms (registry indexes every hub)", function()
+describe("build: roster lists un-enrolled platforms; summary stays fleet-only", function()
   -- registry.add_platform indexes EVERY platform hub the player builds, all
-  -- un-enrolled. Only the opt-in subset is the merchant fleet, so an un-enrolled
-  -- idle platform must NOT appear on the monitor or inflate the counts -- but one
-  -- un-enrolled mid-flight (still carrying a mod assignment) must stay visible.
+  -- un-enrolled. The roster lists them all (so the Monitor can enroll one), but an
+  -- un-enrolled idle platform must NOT inflate the dock counts -- while one
+  -- un-enrolled mid-flight (still carrying a mod assignment) still counts.
   local world = {
     fleet = {
-      [1] = { enrolled = true, state = fleet.IDLE },                     -- shown
-      [2] = { enrolled = false, state = fleet.IDLE },                    -- hidden
-      [3] = { enrolled = false, state = fleet.ENROUTE, assignment = 7 }, -- shown (assigned)
+      [1] = { enrolled = true, state = fleet.IDLE },                     -- fleet
+      [2] = { enrolled = false, state = fleet.IDLE },                    -- listed, not counted
+      [3] = { enrolled = false, state = fleet.ENROUTE, assignment = 7 }, -- fleet (assigned)
     },
     assignments = {
       [7] = { ship = 3, source_planet = "nauvis", dest_planet = "vulcanus",
@@ -3340,9 +3340,12 @@ describe("build: roster excludes un-enrolled platforms (registry indexes every h
   }
   local view = viewmodel.build(world)
 
-  assert_eq(#view.roster, 2, "only enrolled (1) + un-enrolled-but-assigned (3) on the roster")
-  assert_eq(view.roster[1].ship_id, 1, "enrolled idle ship shown")
-  assert_eq(view.roster[2].ship_id, 3, "un-enrolled ship still flying its assignment shown")
+  assert_eq(#view.roster, 3, "every platform is on the roster, in id order")
+  assert_eq(view.roster[1].enrolled, true, "enrolled ship tagged enrolled")
+  assert_eq(view.roster[2].ship_id, 2, "un-enrolled idle platform listed")
+  assert_eq(view.roster[2].enrolled, false, "and tagged un-enrolled")
+  assert_eq(view.roster[3].enrolled, false, "un-enrolled ship still flying is tagged un-enrolled")
+  assert_eq(view.roster[3].to, "vulcanus", "and keeps its assignment data")
   assert_eq(view.summary.ships_total, 2, "summary counts only the merchant fleet, not every hub")
   assert_eq(view.summary.ships_idle, 1, "the un-enrolled idle platform is not counted as idle fleet")
   assert_eq(view.summary.ships_active, 1, "the still-flying un-enrolled ship counts as active")

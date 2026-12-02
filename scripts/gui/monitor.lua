@@ -43,6 +43,7 @@ local CLOSE = "planet-express-monitor-close"
 local SCROLL = "planet-express-monitor-scroll"
 local BODY = "planet-express-monitor-body"
 local SHIP_BTN_PREFIX = "planet-express-monitor-ship-"
+local ENROLL_PREFIX = "planet-express-monitor-enroll-"
 -- Per-planet collapse toggle in the Waiting section (one per group). The planet
 -- name is appended for a unique/greppable element name; the handler reads the raw
 -- planet from the button's `tags`, not the name suffix.
@@ -189,11 +190,18 @@ local function render_body(body, view)
   if #view.roster == 0 then
     body.add({ type = "label", caption = { "planet-express.monitor-empty" } })
   else
-    -- Two columns: a wide name button (recenters on click) + one info flow reading
+    -- Three columns: the enroll checkbox, a wide name button (recenters on click) + one info flow reading
     -- "[from] -> [to] · <status> on [planet]". Cargo is intentionally NOT shown for
     -- now (the manifest still rides on the row for the item filter).
-    local t = body.add({ type = "table", column_count = 2 })
+    local t = body.add({ type = "table", column_count = 3 })
     for _, r in ipairs(view.roster) do
+      t.add({
+        type = "checkbox",
+        name = ENROLL_PREFIX .. tostring(r.ship_id),
+        state = r.enrolled == true,
+        tooltip = { "planet-express.fleet-enroll" },
+        tags = { pe_ship_key = r.ship_id },
+      })
       -- The fleet key is a force-qualified string ("<force>/<index>"); a "/" is
       -- awkward to round-trip through an element-name suffix, so carry the raw key
       -- in the button's `tags` instead and read it back from there in the click
@@ -765,6 +773,25 @@ function monitor.on_gui_click(event)
       end
     end
   end
+end
+
+function monitor.on_gui_checked_state_changed(event)
+  local el = event.element
+  if not (el and el.valid and el.name:sub(1, #ENROLL_PREFIX) == ENROLL_PREFIX) then
+    return
+  end
+  local frame = common.ancestor_frame(el, FRAME)
+  local player = game.get_player(event.player_index)
+  local id = el.tags and el.tags.pe_ship_key
+  local entry = id ~= nil and fleet.get(id) or nil
+  if not (frame and player and entry) then
+    return
+  end
+  if common.force_key(player.force) ~= entry.force then
+    return
+  end
+  fleet.set_enrolled(id, el.state)
+  refresh_frame(frame)
 end
 
 -- Re-render on any filter change (text or dropdown). Resolve the frame by walking

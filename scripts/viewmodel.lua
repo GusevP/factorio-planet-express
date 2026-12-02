@@ -260,44 +260,44 @@ function viewmodel.build(world)
   local alerts_in = world.alerts or {}
   local tick = world.tick
 
-  -- roster: every enrolled ship, with its current job resolved via assignment.
-  -- The registry indexes EVERY platform hub the player builds (all start
-  -- un-enrolled), so the merchant fleet is only the opt-in subset. Skip
-  -- un-enrolled platforms -- except one still carrying a mod assignment after
-  -- being un-enrolled mid-flight, which stays visible until the watchdog frees it
-  -- (otherwise its in-flight shipment would show with no ship behind it).
+  -- roster: EVERY platform (the registry indexes every hub the player builds), each
+  -- tagged `enrolled` so the Monitor can toggle it. The summary counts stay
+  -- merchant-fleet-only: enrolled ships, plus one un-enrolled mid-flight that still
+  -- carries a mod assignment until the watchdog frees it.
   local roster = {}
-  local idle, active, withdrawn, stuck = 0, 0, 0, 0
+  local idle, active, withdrawn, stuck, fleet_total = 0, 0, 0, 0, 0
   for _, sid in ipairs(state.sorted_keys(fleet_in)) do
     local e = fleet_in[sid]
+    local a = e.assignment and assignments[e.assignment] or nil
+    -- Cargo for the leg the ship is on, so the roster answers "what is this ship
+    -- carrying?" without opening the platform itself.
+    local cargo, cargo_more = nil, 0
+    if a then
+      cargo, cargo_more = viewmodel.cargo_for_leg(a.manifest, a.return_manifest, a.progress_index)
+    end
+    roster[#roster + 1] = {
+      ship_id = sid,
+      enrolled = e.enrolled == true,
+      name = e.name, -- platform name for display (nil under the pure test runner)
+      state = e.state,
+      stranded = e.stranded == true,
+      stranded_reason = e.stranded_reason, -- why it is stuck; ROW-only tooltip
+      thrust_paused = e.thrust_paused == true, -- ROW-only label: withdrawn, thrust paused
+      held = e.held == true, -- ready-signal "held"; ROW-only display label
+      location = e.location, -- planet the ship is currently AT (nil in transit)
+      from = a and a.source_planet or nil,
+      to = a and a.dest_planet or nil,
+      manifest = a and a.manifest or nil,
+      cargo = cargo,           -- ordered {key, qty} for the CURRENT leg (nil = none)
+      cargo_more = cargo_more, -- items the MAX_CARGO display cap dropped
+      assignment_id = e.assignment,
+      -- Live in-flight ETA (ticks) from the measured progress-rate, if gather
+      -- stamped the live fields (`eta_live`); nil for parked / un-sampled ships.
+      eta_ticks = viewmodel.remaining_eta(e.eta_live),
+    }
     if e.enrolled == true or e.assignment ~= nil then
-      local a = e.assignment and assignments[e.assignment] or nil
-      -- Cargo for the leg the ship is on, so the roster answers "what is this ship
-      -- carrying?" without opening the platform itself.
-      local cargo, cargo_more = nil, 0
-      if a then
-        cargo, cargo_more = viewmodel.cargo_for_leg(a.manifest, a.return_manifest, a.progress_index)
-      end
-      roster[#roster + 1] = {
-        ship_id = sid,
-        name = e.name, -- platform name for display (nil under the pure test runner)
-        state = e.state,
-        stranded = e.stranded == true,
-        stranded_reason = e.stranded_reason, -- why it is stuck; ROW-only tooltip
-        thrust_paused = e.thrust_paused == true, -- ROW-only label: withdrawn, thrust paused
-        held = e.held == true, -- ready-signal "held"; ROW-only display label
-        location = e.location, -- planet the ship is currently AT (nil in transit)
-        from = a and a.source_planet or nil,
-        to = a and a.dest_planet or nil,
-        manifest = a and a.manifest or nil,
-        cargo = cargo,           -- ordered {key, qty} for the CURRENT leg (nil = none)
-        cargo_more = cargo_more, -- items the MAX_CARGO display cap dropped
-        assignment_id = e.assignment,
-        -- Live in-flight ETA (ticks) from the measured progress-rate, if gather
-        -- stamped the live fields (`eta_live`); nil for parked / un-sampled ships.
-        eta_ticks = viewmodel.remaining_eta(e.eta_live),
-      }
-      -- DISJOINT buckets so working+idle+stuck+withdrawn partitions the roster.
+      fleet_total = fleet_total + 1
+      -- DISJOINT buckets so working+idle+stuck+withdrawn partitions the fleet.
       -- `stranded` takes precedence over the lifecycle state: a stranded ship reads
       -- idle (freed by the watchdog) or enroute (re-dispatched, still can't fly), but
       -- either way it is STUCK, not idle/working -- the dock's "N stuck" must not
@@ -375,7 +375,7 @@ function viewmodel.build(world)
   end
 
   local summary = {
-    ships_total = #roster,
+    ships_total = fleet_total,
     ships_idle = idle,
     ships_active = active,
     ships_withdrawn = withdrawn,

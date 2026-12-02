@@ -64,7 +64,7 @@ and exporting the same item at once.
    (requires space platforms and produces in orbit). It gates the Trade tab and
    ship enrollment.
 2. **Enroll ships.** Open a space platform's hub and, in the **Fleet** panel that
-   appears beside it, flip its enrollment toggle. Tick "reserve for manual use"
+   appears beside it, flip its enrollment toggle (or tick the ship's box in the Monitor's fleet roster). Tick "reserve for manual use"
    to keep an enrolled ship out of auto-dispatch when you want to fly it yourself.
 3. **Set demand.** Use the landing pad's normal request slots — that _is_ the
    demand signal. Each slot gets a `source via fleet` toggle (default on) and an
@@ -99,7 +99,8 @@ Opened from the <img src="graphics/top-bar-icon.png" alt="" width="18" align="to
 top-bar shortcut — which itself always shows live working / idle / stuck counts, and
 turns red when something is stuck. Clicking it opens the full panel:
 
-- **Fleet roster** — one row per ship: live state (idle / in transit / loading /
+- **Fleet roster** — one row per platform, enrolled or not, with a checkbox that
+  enrolls it or takes it out of the fleet: live state (idle / in transit / loading /
   unloading / withdrawn / stuck), the job as `From → To`, **the cargo it is
   carrying on that leg** as item icons, and a live **ETA** for in-flight ships.
   Loading and unloading are derived from where the ship is actually parked, so a
