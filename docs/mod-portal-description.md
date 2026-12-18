@@ -20,7 +20,7 @@ You build the ships and rockets; the mod just does the planning.
 
 - **Set it and forget it** — enrol ships once, and deliveries run themselves
 - **Smart dispatch** — sends the ship that'll arrive soonest, and learns each ship's real speed over a trip or two instead of guessing
-- **You set the rules** — keep a reserve before a planet exports, bump an item's priority, or pin a favourite ship to a route
+- **You set the rules** — keep a reserve before a planet exports (or `-1` to never export from it), bump an item's priority, wait for a full rocket load with "Min req", choose whether loads come from the fastest planet or the one with the most surplus, or pin a favourite ship to a route
 - **Round trips** — ships bring cargo back instead of flying home empty
 - **Your fleet at a glance** — a little panel in the top-left shows how many ships are working, idle, or stuck
 - **Never wonder why** — the Monitor lists every ship with a live ETA on whatever's in flight, and shows exactly what each planet is waiting on, and why

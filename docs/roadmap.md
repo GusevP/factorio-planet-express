@@ -19,17 +19,17 @@ Thread ids are relative to `https://mods.factorio.com/mod/planet-express/discuss
   a box that enrolls it. Asked in `6a32e38d5998009c24dcfc5a`. Deferred follow-up if
   clutter is reported: a "hide un-enrolled" filter.
 
+- **Explain the controls people keep asking about** — README "Other Trade tab
+  controls" and Source switch, "Known limits" rewritten, portal bullet, and the
+  Trade / Monitor tips in all 15 locales (tips ship with the next release). Asked in
+  `6ac15eb9c1ea3cdd42488890`, `6a3862b69d6c48c2081c753a`, `6a32e38d5998009c24dcfc5a`.
+
 ## Next, in order
 
-1. **Explain the controls people keep asking about** (docs + tips, no code): per-item
-   "Min req" threshold for full-rocket loads, reserve `-1` as export-off, the Fastest /
-   Most surplus toggle, the per-pad master switch. Three users asked for things that
-   exist: `6ac15eb9c1ea3cdd42488890`, `6a3862b69d6c48c2081c753a`, `6a32e38d5998009c24dcfc5a`.
-   Bring README "Known limits" (stops at v1.8) up to date in the same pass.
-2. **"Unrequested cargo aboard: X" on a ship's Monitor row** — `6a507dd0471976b35c36ecaf`
+1. **"Unrequested cargo aboard: X" on a ship's Monitor row** — `6a507dd0471976b35c36ecaf`
    (100,000 concrete stuck aboard), `6a729e536540ec000185d8be`. Read-only; the safe
    half of the stuck-cargo complaints.
-3. **Player-set wait time at a stop** — one request, `6b088d5c090bdbff8d9f363c`. Today
+2. **Player-set wait time at a stop** — one request, `6b088d5c090bdbff8d9f363c`. Today
    hardcoded at 18000 ticks in `scripts/dispatcher.lua`; the watchdog window is derived
    from it and must move with it.
 

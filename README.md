@@ -88,10 +88,22 @@ tab:
 
 - **Default floor** — keep at least N of everything before exporting.
 - **Per-item override** — a specific floor for one item (an override of `0`
-  explicitly allows exporting all of it).
+  explicitly allows exporting all of it; `-1` means this planet never exports it,
+  which is how you keep the fleet from loading an item on a planet you want left alone).
 
 Surplus offered for export = `max(0, stock − reserve)`, further suppressed below
 the **minimum-trip threshold** so trivially small amounts don't dispatch ships.
+
+## Other Trade tab controls
+
+- **"Planet Express manages this pad"** — the switch at the top of the tab. Off,
+  the fleet ignores the pad entirely: no deliveries to it, no exports from it.
+  In-flight shipments still finish. Use it for a pad you stock by hand.
+- **Min req** (per import row) — the fleet waits until the shortfall reaches this
+  many, then ships the full amount in one trip; `0` = no minimum. Set it to a
+  rocket load or more so ships stop flying for a handful of items. A held item
+  shows as `below threshold` in the Monitor. The **Minimum load** setting is the
+  same idea for a ship's whole hold rather than one item.
 
 ## The Monitoring panel
 
@@ -113,6 +125,11 @@ turns red when something is stuck. Clicking it opens the full panel:
   what is `exporting` out and where to, and the `spare` stock the planet could
   still ship. Planets that only export, or only hold spare stock, appear too.
 - **Alerts** — stranded / destroyed / player-edit events.
+
+The **Source** switch at the top picks where loads come from, per force:
+**Fastest** (default) takes the planet that fills the most of the request in one
+trip, nearest wins ties; **Most surplus** takes the planet holding the most stock of
+what is requested.
 
 Click a ship to recenter the view on its platform. The panel refreshes on the
 dispatcher timer, not every tick; in-flight ETAs tick down once a second.
@@ -147,27 +164,19 @@ dispatcher timer, not every tick; in-flight ETAs tick down once a second.
   game-affecting decision, monotonic assignment ids, no unseeded randomness, all
   state in `storage`.
 
-## Known limits / roadmap
+## Known limits
 
-v1 ships maintain-a-level trading on two-planet routes. Later releases added the
-ready-signal dispatch gate (hold a ship until you emit `planet-express-ready`)
-and **ETA-aware dispatch** — the mod now sends the ship that *delivers soonest*,
-using real inter-planet distances plus a learned per-ship speed factor, and shows
-a live ETA in the Monitor. Source selection stays coverage-first; ETA only
-decides which ship is sent and breaks ties between equally-covering sources.
-v1.8 added **fair dispatch under scarcity** — when idle ships are scarcer than
-the planets needing them, the planet that has waited longest wins the next ship,
-so a distant high-backlog planet is never permanently shut out by a fast, busy
-short route — plus a **minimum-load gate** (the *Minimum load* setting) that
-holds a ship until its hold is worthwhile, batching small requests into fuller
-trips. Perishables and otherwise-idle ships are exempt, so nothing is permanently
-stranded. Not yet implemented:
+- **Two-planet routes only.** Each trip is `source → destination` plus an optional
+  return leg. Multi-stop runs (one source covering two or three planets) are
+  planned; routes are already an ordered stop list internally.
+- **Maintain-a-level only.** Demand is what landing pads request; there are no
+  one-off orders, and construction ghosts don't count as demand.
+- **Planets only.** A space platform can't be a trade node (source or destination).
+- **Fixed 5-minute wait** at each stop before a ship gives up and moves on.
+- **Linked pads** to extend landing-pad storage are out of scope.
 
-- **Multi-stop routes** (3–4 planets per run). Routes are already modeled
-  internally as an ordered stop list, so this is a route-construction change, not
-  a rewrite.
-- **Deferred (out of scope):** one-shot delivery orders (v1 maintains a level
-  only); extending landing-pad storage via linked pads.
+What shipped when is in [changelog.txt](changelog.txt); what is planned next is in
+[docs/roadmap.md](docs/roadmap.md).
 
 ## Building / packaging
 
