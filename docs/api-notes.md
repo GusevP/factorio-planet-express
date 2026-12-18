@@ -710,6 +710,13 @@ ships), but correctness rests on the signature compare, not the event.
   data only -- the control stage never reads these.
 
 ---
+- **Unrequested cargo aboard — Monitor roster (display only):**
+  `hub.get_inventory(defines.inventory.hub_main).get_contents()` → `ItemWithQualityCount[]`
+  (`{name, count, quality}`), minus every active section of the hub requester point
+  (`space_platform_hub_requester`, read through `demand.section_requests`) and the
+  assignment's manifests. Ship supplies are skipped by item prototype: `type` `ammo` /
+  `repair-tool`, or `fuel_value > 0`. Read-only. **[provisional — confirm in-engine that
+  `get_contents` returns the list form and quality as a name string.]**
 
 ## 6. Ship-ready signal — hub circuit read  → gates the ready-signal gate (ship-ready-signal plan, Tasks 4 / 5)
 

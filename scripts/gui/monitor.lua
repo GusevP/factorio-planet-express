@@ -171,6 +171,20 @@ end
 -- body rendering
 -- ---------------------------------------------------------------------------
 
+local function add_chips(parent, list, more)
+  for _, c in ipairs(list or {}) do
+    parent.add({ type = "label", caption = "  " })
+    common.item_chip(parent, c.key, c.qty)
+  end
+  if (more or 0) > 0 then
+    parent.add({
+      type = "label",
+      caption = "  +" .. tostring(more),
+      tooltip = { "planet-express.monitor-cargo-more", tostring(more) },
+    })
+  end
+end
+
 local function add_section_header(parent, caption)
   local lbl = parent.add({ type = "label", caption = caption })
   lbl.style.font = "default-bold"
@@ -231,17 +245,7 @@ local function render_body(body, view)
         -- roster answers "which ship has my foundation?" without opening every
         -- platform in turn. Icon + count only (name on hover): a row carrying six
         -- items would otherwise stretch the whole fixed-column table.
-        for _, c in ipairs(r.cargo or {}) do
-          info.add({ type = "label", caption = "  " })
-          common.item_chip(info, c.key, c.qty)
-        end
-        if (r.cargo_more or 0) > 0 then
-          info.add({
-            type = "label",
-            caption = "  +" .. tostring(r.cargo_more),
-            tooltip = { "planet-express.monitor-cargo-more", tostring(r.cargo_more) },
-          })
-        end
+        add_chips(info, r.cargo, r.cargo_more)
         info.add({ type = "label", caption = "  ·  " })
       end
       -- A stranded ship reads "idle"/"enroute" in `r.state` (the watchdog freed or
@@ -283,6 +287,15 @@ local function render_body(body, view)
           caption = ETA_CAPTION_PREFIX .. viewmodel.format_eta(r.eta_ticks),
           tags = { pe_eta_ships = { r.ship_id } },
         })
+      end
+      if r.leftover then
+        info.add({ type = "label", caption = "  ·  " })
+        info.add({
+          type = "label",
+          caption = { "planet-express.monitor-leftover" },
+          tooltip = { "planet-express.monitor-leftover-tip" },
+        })
+        add_chips(info, r.leftover, r.leftover_more)
       end
     end
   end

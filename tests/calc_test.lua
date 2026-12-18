@@ -2655,6 +2655,24 @@ describe("viewmodel.cargo_for_leg -- what the roster row draws", function()
   assert_eq(more, 3, "the overflow is counted for the +N tail")
 end)
 
+describe("viewmodel.leftover_aboard -- unrequested cargo on the roster row", function()
+  local viewmodel = require("scripts.viewmodel")
+  local function supply(name) return name == "rocket-fuel" or name == "firearm-magazine" end
+  local hold = {
+    ["concrete@normal"] = 100000, ["iron-plate@normal"] = 500,
+    ["iron-plate@rare"] = 20, ["rocket-fuel@normal"] = 50, ["firearm-magazine@normal"] = 200,
+  }
+  local left, more = viewmodel.leftover_aboard(hold, { ["iron-plate@normal"] = 500, ["concrete@normal"] = 400 }, supply)
+  assert_eq(#left, 2, "requested and supply items drop out; the rest is leftover")
+  assert_eq(left[1].key, "concrete@normal", "sorted by qkey")
+  assert_eq(left[1].qty, 99600, "only the amount above the request is leftover")
+  assert_eq(left[2].key, "iron-plate@rare", "a request for normal quality does not cover rare")
+  assert_eq(more, 0, "no overflow")
+  assert_eq(viewmodel.leftover_aboard({ ["concrete@normal"] = 10 }, { ["concrete@normal"] = 50 }, supply), nil,
+    "requested more than aboard -> nothing left over")
+  assert_eq(viewmodel.leftover_aboard({}, {}, supply), nil, "empty hold -> no section")
+end)
+
 describe("watchdog.parked_at_last_stop -- roundtrip done, NOT just-departed", function()
   -- Duck-typed platform: the check only reads plain fields, so a plain table stands
   -- in for the engine object. Two-way route nauvis -> vulcanus -> nauvis.

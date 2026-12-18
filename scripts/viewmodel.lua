@@ -237,6 +237,21 @@ function viewmodel.cargo_for_leg(manifest, return_manifest, progress_index)
   return out, more
 end
 
+-- PURE: cargo in a ship's hold that nothing asks for -- usually a rocket's
+-- over-delivery, which rides along until some pad requests it. `contents` and
+-- `wanted` are { [qkey] = count }; `exempt(name)` marks the ship's own supplies
+-- (fuel, ammo, repair packs), which never count. Same shape as cargo_for_leg.
+function viewmodel.leftover_aboard(contents, wanted, exempt)
+  local left = {}
+  for key, count in pairs(contents or {}) do
+    local extra = count - ((wanted and wanted[key]) or 0)
+    if extra > 0 and not (exempt and exempt((qkey.qparse(key)))) then
+      left[key] = extra
+    end
+  end
+  return viewmodel.cargo_for_leg(left, nil, 1)
+end
+
 -- ---------------------------------------------------------------------------
 -- pure view-model builder
 -- ---------------------------------------------------------------------------
@@ -290,6 +305,8 @@ function viewmodel.build(world)
       manifest = a and a.manifest or nil,
       cargo = cargo,           -- ordered {key, qty} for the CURRENT leg (nil = none)
       cargo_more = cargo_more, -- items the MAX_CARGO display cap dropped
+      leftover = e.leftover,
+      leftover_more = e.leftover_more or 0,
       assignment_id = e.assignment,
       -- Live in-flight ETA (ticks) from the measured progress-rate, if gather
       -- stamped the live fields (`eta_live`); nil for parked / un-sampled ships.
@@ -1010,6 +1027,45 @@ end
 -- waiting-demand, alert) but does NOT filter -- the pure `apply_force_scope`
 -- below does the scoping (the call site composes them:
 -- `apply_force_scope(gather(tick), force_key)`).
+local function is_ship_supply(name)
+  local p = prototypes.item[name]
+  return p ~= nil and (p.type == "ammo" or p.type == "repair-tool" or (p.fuel_value or 0) > 0)
+end
+
+-- [provisional] api-notes §5 "Unrequested cargo aboard". Fleet ships only: a manual
+-- platform's hold is the player's business.
+local function gather_leftover(entry)
+  if entry.enrolled ~= true and entry.assignment == nil then
+    return nil, 0
+  end
+  local hub = entry.platform and entry.platform.valid and entry.platform.hub
+  local inv = hub and hub.valid and hub.get_inventory(defines.inventory.hub_main)
+  if not inv then
+    return nil, 0
+  end
+  local contents = {}
+  for _, c in pairs(inv.get_contents()) do
+    local k = qkey.qkey(c.name, c.quality)
+    contents[k] = (contents[k] or 0) + c.count
+  end
+  local wanted = {}
+  local function add(map)
+    for k, n in pairs(map or {}) do
+      wanted[k] = (wanted[k] or 0) + n
+    end
+  end
+  local point = hub.get_logistic_point(defines.logistic_member_index.space_platform_hub_requester)
+  for _, section in pairs(point and point.sections or {}) do
+    add(demand.section_requests(section))
+  end
+  local a = entry.assignment and storage.assignments and storage.assignments[entry.assignment]
+  if a then
+    add(a.manifest)
+    add(a.return_manifest)
+  end
+  return viewmodel.leftover_aboard(contents, wanted, is_ship_supply)
+end
+
 function viewmodel.gather(tick)
   stock.begin_tick(tick)
   local snapshot = dispatcher.build_snapshot(tick)
@@ -1058,6 +1114,7 @@ function viewmodel.gather(tick)
   -- assignment record so the two never disagree).
   local fleet_world = {}
   for id, entry in state.sorted_pairs(storage.fleet or {}) do
+    local leftover, leftover_more = gather_leftover(entry)
     fleet_world[id] = {
       state = entry.state,
       assignment = entry.assignment,
@@ -1077,6 +1134,8 @@ function viewmodel.gather(tick)
       location = dispatcher.ship_planet(entry.platform),
       -- Live in-flight progress-rate fields for the pure ETA (nil unless sampled).
       eta_live = gather_eta_live(entry),
+      leftover = leftover,
+      leftover_more = leftover_more,
     }
   end
 
