@@ -21,7 +21,7 @@ Thread ids are relative to `https://mods.factorio.com/mod/planet-express/discuss
 
 - **Explain the controls people keep asking about** — README "Other Trade tab
   controls" and Source switch, "Known limits" rewritten, portal bullet, and the
-  Trade / Monitor tips in all 15 locales (tips ship with the next release). Asked in
+  Trade / Monitor tips in all 15 locales (2.1.17). Asked in
   `6ac15eb9c1ea3cdd42488890`, `6a3862b69d6c48c2081c753a`, `6a32e38d5998009c24dcfc5a`.
 
 ## Next, in order

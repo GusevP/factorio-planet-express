@@ -1,4 +1,9 @@
 ---------------------------------------------------------------------------------------------------
+Version: 2.1.17
+Date: 2026-12-18
+  Changes:
+    - The in-game tips now explain the controls players asked about: the "Planet Express manages this pad" switch, "Min req" for waiting until a full load is worth a trip, a Reserve of -1 to stop a planet exporting an item, and the Monitor's Fastest / Most surplus source switch. The fleet monitor tip also describes the current roster with its enroll checkboxes.
+---------------------------------------------------------------------------------------------------
 Version: 2.1.16
 Date: 2026-12-02
   Features:
