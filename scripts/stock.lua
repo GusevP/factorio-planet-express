@@ -110,9 +110,10 @@ function stock.sum_contents(lists)
 end
 
 -- In-memory read-through cache. `tick` is the tick everything in it belongs to:
--- `values` per (surface, force, item), `networks` per force, `totals` per
--- (force, surface).
-local cache = { tick = nil, values = {}, networks = {}, totals = {} }
+-- `values` per (node, item), `node_totals` per node, `networks` per force, `totals`
+-- per (force, surface). Keyed by the node TABLE, never iterated, so the lookup needs no
+-- engine reads and table identity can't reach a decision.
+local cache = { tick = nil, values = {}, node_totals = {}, networks = {}, totals = {} }
 
 local function surface_totals(force, surface_name)
   local fid = force.index or force.name
@@ -137,19 +138,25 @@ local function surface_totals(force, surface_name)
   return totals
 end
 
-local function read_launchable_stock(node, key)
+local function node_totals(node)
   local surface, force = node.surface, node.force
   -- Guard `surface.valid`: a deleted surface's handle errors on `.name`.
   -- Plain test tables have no `.valid` field (absent => nil), so `== false` only
   -- fires on a real dead engine handle and the pure-Lua test runner is unaffected.
-  if surface and surface.valid == false then
-    return 0
+  if not (surface and force) or surface.valid == false then
+    return {}
   end
-  if not (surface and force) then
-    return 0
+  return surface_totals(force, surface.name)
+end
+
+local function read_launchable_stock(node, key)
+  local totals = cache.node_totals[node]
+  if not totals then
+    totals = node_totals(node)
+    cache.node_totals[node] = totals
   end
   -- Re-encode so a legacy bare item name resolves to its "normal" key.
-  return surface_totals(force, surface.name)[qkey.qkey(qkey.qparse(key))] or 0
+  return totals[key] or totals[qkey.qkey(qkey.qparse(key))] or 0
 end
 
 -- The active reader. Tests replace this with a plain-Lua stub to drive the
@@ -160,32 +167,13 @@ stock.reader = read_launchable_stock
 -- per-tick cache
 -- ---------------------------------------------------------------------------
 
--- Cache key: launchable stock is per-surface AND per-force (forces don't share
--- logistic networks), so key on a stable surface identifier, the force identity,
--- and the cargo `qkey` (item@quality -- so normal- and uncommon-quality stock of
--- one item cache independently). Without the force term, two forces on one surface
--- would read each other's cached stock. Falls back to a node-supplied key (tests)
--- or "?".
-local function cache_key(node, item)
-  local sid = node.cache_key
-  -- Guard `surface.valid`: a deleted surface's handle errors on `.index`
-  -- / `.name`. `== false` only fires on a real dead engine handle (plain test
-  -- tables have no `.valid` field), so the test runner keeps using node.surface.
-  local surface = node.surface
-  if sid == nil and surface and surface.valid ~= false then
-    sid = surface.index or surface.name
-    local fid = node.force and (node.force.index or node.force.name)
-    sid = tostring(sid) .. "@" .. tostring(fid or "?")
-  end
-  return tostring(sid or "?") .. "/" .. tostring(item)
-end
-
 -- Open a dispatcher tick. Drops the entire cache when the tick advances so no
 -- value survives past the tick it was read in.
 function stock.begin_tick(tick)
   if cache.tick ~= tick then
     cache.tick = tick
     cache.values = {}
+    cache.node_totals = {}
     cache.networks = {}
     cache.totals = {}
   end
@@ -194,11 +182,15 @@ end
 -- Launchable stock for an item, served from the per-tick cache (first read this
 -- tick hits `stock.reader`; later reads are cached).
 function stock.stock_count(node, item)
-  local key = cache_key(node, item)
-  local v = cache.values[key]
+  local values = cache.values[node]
+  if not values then
+    values = {}
+    cache.values[node] = values
+  end
+  local v = values[item]
   if v == nil then
     v = stock.reader(node, item) or 0
-    cache.values[key] = v
+    values[item] = v
   end
   return v
 end
@@ -223,10 +215,11 @@ end
 -- The reserve floor is keyed by bare item NAME (a reserve applies to ALL
 -- qualities of an item -- per the plan's Decisions), so the qkey is `qparse`d
 -- back to its name before `reserves.reserve`; the stock read stays per quality.
-function stock.surplus(node, key)
+-- `min_trip` lets a loop over many items read the setting once.
+function stock.surplus(node, key, min_trip)
   local name = qkey.qparse(key)
   local s = stock.stock_count(node, key)
-  return stock.compute_surplus(s, reserves.reserve(node, name), stock.min_trip())
+  return stock.compute_surplus(s, reserves.reserve(node, name), min_trip or stock.min_trip())
 end
 
 return stock

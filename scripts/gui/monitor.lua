@@ -460,7 +460,7 @@ local function refresh_frame(frame, world)
     return
   end
   -- `world` is the shared gather (refresh_all gathers ONCE per tick and threads it
-  -- to every open frame + dock); the on-demand open() path passes none, so gather
+  -- to every open frame); the on-demand open() path passes none, so gather
   -- here. gather is force-independent (it stamps but never filters), so one world
   -- scopes correctly per viewer.
   world = world or viewmodel.gather(game and game.tick or 0)
@@ -492,7 +492,7 @@ end
 -- a force without the research has no fleet to monitor, so the dock is torn down
 -- (or never built). Otherwise the button caption is refreshed from the pure
 -- summary, scoped to this player's force, and tinted when anything is stuck.
-local function render_dock(player, world)
+local function render_dock(player)
   local existing = player.gui.top[DOCK]
   if not fleet.tech_researched(player.force) then
     if existing then
@@ -502,8 +502,9 @@ local function render_dock(player, world)
   end
   local frame = existing or build_dock(player)
   local btn = frame[DOCK_BTN]
-  world = world or viewmodel.gather(game and game.tick or 0)
-  local scoped = viewmodel.apply_force_scope(world, common.force_key(player.force))
+  -- The counts need only fleet entries; a full gather would build a second
+  -- dispatcher snapshot every dispatch tick (issue #3).
+  local scoped = viewmodel.apply_force_scope({ fleet = storage.fleet }, common.force_key(player.force))
   local s = viewmodel.build(scoped).summary
   btn.caption = { "planet-express.monitor-dock-summary", s.ships_active, s.ships_idle, s.ships_stuck }
   btn.style.font_color = (s.ships_stuck > 0) and DOCK_COLOR_STUCK or DOCK_COLOR_OK
@@ -613,19 +614,19 @@ function monitor.toggle(player)
   end
 end
 
--- Refresh the always-visible dock for every player, plus the full panel for every
--- player who has it open. Called on the dispatcher timer (not per tick). The
--- world is gathered ONCE here and threaded into both renders -- gather builds a
--- fresh dispatcher snapshot, so doing it per-player would multiply that work.
+-- Refresh the always-visible dock for every connected player, plus the full panel for
+-- those who have it open. Called on the dispatcher timer (not per tick). gather builds
+-- a fresh dispatcher snapshot, so it runs only when a panel is open, and once for all.
 function monitor.refresh_all()
   if not game then
     return
   end
-  local world = viewmodel.gather(game.tick or 0)
-  for _, player in pairs(game.players) do
-    render_dock(player, world)
+  local world
+  for _, player in pairs(game.connected_players) do
+    render_dock(player)
     local frame = frame_of(player)
     if frame then
+      world = world or viewmodel.gather(game.tick or 0)
       refresh_frame(frame, world)
     end
   end

@@ -1,4 +1,9 @@
 ---------------------------------------------------------------------------------------------------
+Version: 2.1.19
+Date: 2026-12-24
+  Bugfixes:
+    - Large saves pause for less time each time the fleet looks for deliveries. The mod prepared the full Fleet Monitor data on every pass even when nobody had the Monitor open. It now does that only while a player has it open, and reading each planet's spare stock is faster too.
+---------------------------------------------------------------------------------------------------
 Version: 2.1.18
 Date: 2026-12-24
   Features:

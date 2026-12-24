@@ -230,12 +230,12 @@ end)
 script.on_event(defines.events.on_lua_shortcut, monitor.on_shortcut)
 
 -- The Monitor's top-left dock is always visible once a force has the trade tech.
--- refresh_all (the dispatcher cadence) builds/updates every player's dock, but
--- that leaves a one-interval gap for a fresh join or a just-finished research, so
+-- refresh_all (the dispatcher cadence) builds/updates every connected player's dock, but
+-- that leaves a one-interval gap for a join or a just-finished research, so
 -- nudge it immediately on both. on_research_finished is filtered to the gating
 -- tech -- the dock appears the instant the player unlocks the feature, and
 -- unrelated research never triggers a needless snapshot.
-script.on_event(defines.events.on_player_created, function()
+script.on_event({ defines.events.on_player_created, defines.events.on_player_joined_game }, function()
   monitor.refresh_all()
 end)
 

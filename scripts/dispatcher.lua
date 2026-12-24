@@ -1215,7 +1215,7 @@ function dispatcher.build_snapshot(_tick)
       -- it against in-flight bookkeeping and re-clamp so a post-commit remainder
       -- below min-trip is dropped rather than dispatched as a dribble (see
       -- dispatcher.net_surplus).
-      local raw = stock.surplus(ns.node, item)
+      local raw = stock.surplus(ns.node, item, min_trip)
       -- Request keep-floor (churn fix): a node RESERVES its own request, providing only
       -- `total - requested` so it never exports the buffer it asked to keep (which would
       -- just bounce back to a planet that then re-requests it). Pure math in
