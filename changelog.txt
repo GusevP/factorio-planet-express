@@ -1,4 +1,11 @@
 ---------------------------------------------------------------------------------------------------
+Version: 2.1.18
+Date: 2026-12-24
+  Features:
+    - The Fleet Monitor now shows cargo aboard a ship that no request covers, usually what is left when a rocket delivered a little more than asked. Fuel, ammo and repair packs are not counted.
+  Bugfixes:
+    - Large saves no longer freeze as long each time the fleet looks for deliveries. The fleet read every planet's stock one item at a time, which could take half a second on a save with many surfaces and logistic networks. It now reads each network once per dispatch.
+---------------------------------------------------------------------------------------------------
 Version: 2.1.17
 Date: 2026-12-18
   Changes:

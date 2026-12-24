@@ -334,13 +334,18 @@ logistic-network item count reachable by rocket silos.
 
 **Accessor — the planet's whole-surface logistic networks (revised 2026-06):**
 launchable stock = the SUM over EVERY logistic network on the node's surface (for
-the node's force) of `network.get_item_count{name, quality}`. What a planet can
+the node's force) of `network.get_contents()`, folded per `(name, quality)`. What a planet can
 launch is whatever its rocket silos can pull, and silos pull from the surface's
 logistic networks — so read the networks directly via
 `force.logistic_networks[surface.name]` (a `dictionary[surface name ->
 array[LuaLogisticNetwork]]`, **[confirmed, 2.0]**). `stock.read_launchable_stock`
-sums them. **[provisional — confirm `get_item_count{name, quality}` reads the live
-network stock in a running game before flipping §2 to [confirmed].]**
+sums them.
+
+**Read in bulk, once per tick (issue #3).** `force.logistic_networks` builds the
+dictionary for every surface on each read, so it is read once per force per tick, and
+`get_contents()` once per network. **[confirmed, 2.1.25 headless: `get_contents()`
+matched `get_item_count{name, quality}` for every (surface, item, quality) checked,
+bots carrying cargo included. 20 surfaces x 150 items: ~165 ms -> ~11 ms.]**
 
 > **Two earlier scopings failed — DON'T re-narrow this read:**
 > - **PAD's own network** (`pad.logistic_network`) UNDER-counted when the bulk stock
@@ -362,7 +367,7 @@ network stock in a running game before flipping §2 to [confirmed].]**
   (`{name, quality}`), confirmed against the 2.0 docs; the earlier two-arg
   `(item, quality)` form crashed in playtest 2026-06-10]:** the cargo key is a
   `qkey(item, quality)`, so the reader `qparse`s it and reads launchable stock PER
-  QUALITY — `network.get_item_count{name, quality}` per network. Normal- and
+  QUALITY — each `get_contents()` row carries its `quality`. Normal- and
   uncommon-quality iron are independent stock pools; a bare item-name key decodes
   to `"normal"` so legacy reads still resolve.
 - **Degrade (never error):** no engine surface, or no `force.logistic_networks` /
@@ -932,7 +937,7 @@ The edge-case-hardening pass (real slot-aware capacity, item quality, the
 delivery-impossible abort, network-scoped surplus, manifest-delivered completion)
 added new IO seams, all already recorded above:
 
-- per-node logistic network for surplus + per-quality `network.get_item_count{name, quality}` (§2);
+- per-node logistic network for surplus + per-quality `network.get_contents()` (§2);
 - hub slot budget `get_inventory(defines.inventory.hub_main)` `#inv` + `prototypes.item[name].stack_size` (§1 / §5);
 - per-`(item, quality)` hub `get_item_count{name, quality}` and the pad-request `value.quality` read (§1 / §3);
 - `set_slot` filter `value.quality` and `item_count` `first_signal.quality` (§1).

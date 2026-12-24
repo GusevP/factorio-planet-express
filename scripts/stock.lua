@@ -17,8 +17,8 @@
 --
 -- Per-tick caching (cache-invalidation contract): every read is tagged with the
 -- dispatcher's current tick. `stock.begin_tick(tick)` is called once at the top
--- of each dispatcher loop; the first read of a (surface,item) pair this tick
--- hits the engine, subsequent reads hit the cache, and the WHOLE cache is
+-- of each dispatcher loop; the first read of a surface this tick hits the
+-- engine, subsequent reads hit the cache, and the WHOLE cache is
 -- dropped the moment the tick advances -- so a stale value can never leak into
 -- the next tick. The cache is plain in-memory (a read-through of engine state),
 -- NOT in `storage`: it is rebuilt freely and holds no authoritative data.
@@ -93,12 +93,51 @@ end
 -- surplus here, its export stock isn't bot-networked and a deeper inventory read would
 -- be needed.
 --
--- QUALITY: read PER QUALITY via a SINGLE `ItemWithQualityID` table
--- (`network.get_item_count{name, quality}`). The old two-arg `(name, quality)` form
--- crashed in-engine (2.0 `get_item_count` takes 0 or 1 args). A bare item-name key
--- decodes to "normal" so legacy/quality-agnostic reads still resolve.
+-- COST: `force.logistic_networks` builds a dictionary of EVERY surface's networks on
+-- each read, and `get_item_count` is one engine call per item per network. Both are
+-- read in bulk once per tick instead (issue #3: 0.5s dispatch ticks on a large save).
+
+-- Pure: fold `ItemWithQualityCount[]` lists into one qkey -> total map.
+function stock.sum_contents(lists)
+  local totals = {}
+  for _, contents in pairs(lists) do
+    for _, c in pairs(contents) do
+      local key = qkey.qkey(c.name, c.quality)
+      totals[key] = (totals[key] or 0) + c.count
+    end
+  end
+  return totals
+end
+
+-- In-memory read-through cache. `tick` is the tick everything in it belongs to:
+-- `values` per (surface, force, item), `networks` per force, `totals` per
+-- (force, surface).
+local cache = { tick = nil, values = {}, networks = {}, totals = {} }
+
+local function surface_totals(force, surface_name)
+  local fid = force.index or force.name
+  local networks = cache.networks[fid]
+  if not networks then
+    networks = force.logistic_networks or {}
+    cache.networks[fid] = networks
+    cache.totals[fid] = {}
+  end
+  local totals = cache.totals[fid][surface_name]
+  if not totals then
+    local lists = {}
+    for _, network in pairs(networks[surface_name] or {}) do
+      -- The cached handle can die within the tick (a roboport mined between readers).
+      if network.valid ~= false then
+        lists[#lists + 1] = network.get_contents()
+      end
+    end
+    totals = stock.sum_contents(lists)
+    cache.totals[fid][surface_name] = totals
+  end
+  return totals
+end
+
 local function read_launchable_stock(node, key)
-  local name, quality = qkey.qparse(key)
   local surface, force = node.surface, node.force
   -- Guard `surface.valid`: a deleted surface's handle errors on `.name`.
   -- Plain test tables have no `.valid` field (absent => nil), so `== false` only
@@ -106,18 +145,11 @@ local function read_launchable_stock(node, key)
   if surface and surface.valid == false then
     return 0
   end
-  if not (surface and force and force.logistic_networks) then
+  if not (surface and force) then
     return 0
   end
-  local networks = force.logistic_networks[surface.name]
-  if not networks then
-    return 0
-  end
-  local total = 0
-  for _, network in pairs(networks) do
-    total = total + network.get_item_count({ name = name, quality = quality })
-  end
-  return total
+  -- Re-encode so a legacy bare item name resolves to its "normal" key.
+  return surface_totals(force, surface.name)[qkey.qkey(qkey.qparse(key))] or 0
 end
 
 -- The active reader. Tests replace this with a plain-Lua stub to drive the
@@ -127,9 +159,6 @@ stock.reader = read_launchable_stock
 -- ---------------------------------------------------------------------------
 -- per-tick cache
 -- ---------------------------------------------------------------------------
-
--- In-memory read-through cache. `tick` is the tick all `values` belong to.
-local cache = { tick = nil, values = {} }
 
 -- Cache key: launchable stock is per-surface AND per-force (forces don't share
 -- logistic networks), so key on a stable surface identifier, the force identity,
@@ -157,6 +186,8 @@ function stock.begin_tick(tick)
   if cache.tick ~= tick then
     cache.tick = tick
     cache.values = {}
+    cache.networks = {}
+    cache.totals = {}
   end
 end
 

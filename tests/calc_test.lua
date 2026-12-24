@@ -226,6 +226,49 @@ describe("stock per-tick cache", function()
   stock.reader = saved_reader
 end)
 
+describe("stock.reader -- networks summed per quality, read in bulk once per tick", function()
+  local network_reads, content_reads = 0, 0
+  local function network(contents)
+    return { get_contents = function()
+      content_reads = content_reads + 1
+      return contents
+    end }
+  end
+  local by_surface = {
+    nauvis = {
+      network({ { name = "iron-plate", quality = "normal", count = 500 },
+                { name = "iron-plate", quality = "uncommon", count = 30 } }),
+      network({ { name = "iron-plate", quality = "normal", count = 200 } }),
+    },
+    gleba = { network({ { name = "iron-plate", quality = "normal", count = 7 } }) },
+  }
+  local force = setmetatable({ index = 1 }, { __index = function(_, k)
+    if k == "logistic_networks" then
+      network_reads = network_reads + 1
+      return by_surface
+    end
+  end })
+  local function node(name, index)
+    return { surface = { name = name, index = index }, force = force }
+  end
+  local nauvis, gleba, empty = node("nauvis", 1), node("gleba", 2), node("aquilo", 3)
+
+  stock.begin_tick(fresh_tick())
+  assert_eq(stock.stock_count(nauvis, "iron-plate@normal"), 700, "summed across both networks")
+  assert_eq(stock.stock_count(nauvis, "iron-plate@uncommon"), 30, "qualities stay separate")
+  assert_eq(stock.stock_count(nauvis, "iron-plate"), 700, "bare item name reads normal quality")
+  assert_eq(stock.stock_count(nauvis, "coal@normal"), 0, "absent item -> 0")
+  assert_eq(stock.stock_count(gleba, "iron-plate@normal"), 7, "surfaces stay separate")
+  assert_eq(stock.stock_count(empty, "iron-plate@normal"), 0, "surface with no networks -> 0")
+  assert_eq(network_reads, 1, "logistic_networks read once per force per tick")
+  assert_eq(content_reads, 3, "each network read once per tick, however many items")
+
+  by_surface.nauvis = {}
+  stock.begin_tick(fresh_tick())
+  assert_eq(stock.stock_count(nauvis, "iron-plate@normal"), 0, "new tick re-reads the networks")
+  assert_eq(network_reads, 2, "networks re-read on the new tick")
+end)
+
 describe("stock.surplus end-to-end (stubbed reader, no engine)", function()
   local saved_reader = stock.reader
   local saved_min_trip = stock.MIN_TRIP

@@ -24,12 +24,13 @@ Thread ids are relative to `https://mods.factorio.com/mod/planet-express/discuss
   Trade / Monitor tips in all 15 locales (2.1.17). Asked in
   `6ac15eb9c1ea3cdd42488890`, `6a3862b69d6c48c2081c753a`, `6a32e38d5998009c24dcfc5a`.
 
+- **"Unrequested aboard" on a ship's Monitor row** (2.1.18) — read-only; the safe half
+  of the stuck-cargo complaints. Asked in `6a507dd0471976b35c36ecaf` (100,000 concrete
+  stuck aboard), `6a729e536540ec000185d8be`.
+
 ## Next, in order
 
-1. **"Unrequested cargo aboard: X" on a ship's Monitor row** — `6a507dd0471976b35c36ecaf`
-   (100,000 concrete stuck aboard), `6a729e536540ec000185d8be`. Read-only; the safe
-   half of the stuck-cargo complaints.
-2. **Player-set wait time at a stop** — one request, `6b088d5c090bdbff8d9f363c`. Today
+1. **Player-set wait time at a stop** — one request, `6b088d5c090bdbff8d9f363c`. Today
    hardcoded at 18000 ticks in `scripts/dispatcher.lua`; the watchdog window is derived
    from it and must move with it.
 
